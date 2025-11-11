@@ -1,0 +1,239 @@
+<div class="formateur-container">
+  <!-- Messages d'alerte -->
+  <div class="alert alert-success" *ngIf="successMessage">
+    ✅ {{ successMessage }}
+  </div>
+  
+  <div class="alert alert-error" *ngIf="errorMessage">
+    ❌ {{ errorMessage }}
+  </div>
+
+  <!-- En-tête -->
+  <div class="header-section">
+    <h1>👨‍🏫 Espace Formateur</h1>
+    <p>Gérez vos formations et suivez vos apprenants</p>
+  </div>
+
+  <!-- Statistiques -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon">📚</div>
+      <div class="stat-info">
+        <h3>{{ getStats().totalFormations }}</h3>
+        <p>Formations</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">👥</div>
+      <div class="stat-info">
+        <h3>{{ getStats().totalInscriptions }}</h3>
+        <p>Inscriptions totales</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">⏳</div>
+      <div class="stat-info">
+        <h3>{{ getStats().inscriptionsEnAttente }}</h3>
+        <p>En attente</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">✅</div>
+      <div class="stat-info">
+        <h3>{{ getStats().inscriptionsConfirmees }}</h3>
+        <p>Confirmées</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Actions principales -->
+  <div class="actions-section">
+    <button class="btn-primary" (click)="addFormation()" *ngIf="!showForm">
+      ➕ Ajouter une formation
+    </button>
+    <button class="btn-secondary" (click)="refreshData()" [disabled]="loading">
+      🔄 Actualiser
+    </button>
+  </div>
+
+  <!-- Formulaire Ajout/Modification -->
+  <div class="form-section" *ngIf="showForm">
+    <div class="form-card">
+      <h3>{{ isEditing ? 'Modifier la formation' : 'Nouvelle formation' }}</h3>
+      
+      <form [formGroup]="formationForm" (ngSubmit)="saveFormation()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Titre *</label>
+            <input type="text" formControlName="titre" placeholder="Titre de la formation">
+            <div class="error" *ngIf="formationForm.get('titre')?.invalid && formationForm.get('titre')?.touched">
+              Titre requis (min. 3 caractères)
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Durée (heures) *</label>
+            <input type="number" formControlName="duree" min="1">
+            <div class="error" *ngIf="formationForm.get('duree')?.invalid && formationForm.get('duree')?.touched">
+              Durée requise
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Niveau *</label>
+            <select formControlName="niveau">
+              <option value="débutant">Débutant</option>
+              <option value="intermédiaire">Intermédiaire</option>
+              <option value="avancé">Avancé</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Prix (€) *</label>
+            <input type="number" formControlName="prix" min="0" step="0.01">
+            <div class="error" *ngIf="formationForm.get('prix')?.invalid && formationForm.get('prix')?.touched">
+              Prix requis
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group full-width">
+          <label>Description *</label>
+          <textarea formControlName="description" rows="4" placeholder="Description détaillée de la formation..."></textarea>
+          <div class="error" *ngIf="formationForm.get('description')?.invalid && formationForm.get('description')?.touched">
+            Description requise (min. 10 caractères)
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn-secondary" (click)="cancelForm()">Annuler</button>
+          <button type="submit" class="btn-primary" [disabled]="formationForm.invalid">
+            {{ isEditing ? 'Modifier' : 'Créer' }} la formation
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Mes Formations -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Mes Formations ({{ mesFormations.length }})</h2>
+      <button class="btn-export" (click)="exportData()">📤 Exporter</button>
+    </div>
+    
+    <div *ngIf="loading" class="loading">
+      <div class="spinner"></div>
+      <p>Chargement en cours...</p>
+    </div>
+
+    <div *ngIf="!loading && mesFormations.length === 0" class="empty-state">
+      <p>Vous n'avez pas encore créé de formations</p>
+      <button class="btn-primary" (click)="addFormation()">Créer ma première formation</button>
+    </div>
+
+    <div class="formations-grid" *ngIf="!loading && mesFormations.length > 0">
+      <div *ngFor="let formation of mesFormations" class="formation-card">
+        <div class="card-header">
+          <span class="niveau-badge" [class]="formation.niveau">
+            {{ getNiveauIcon(formation.niveau) }} {{ formation.niveau }}
+          </span>
+          <span class="price">{{ formatPrix(formation.prix) }}</span>
+        </div>
+        
+        <div class="card-body">
+          <h3>{{ formation.titre }}</h3>
+          <p class="description">{{ formation.description }}</p>
+          
+          <div class="formation-meta">
+            <span>⏱️ {{ formatDuree(formation.duree) }}</span>
+            <span>📅 {{ formatDate(formation.date_creation!) }}</span>
+          </div>
+
+          <div class="inscriptions-count">
+            👥 {{ getInscriptionsCount(formation.id!) }} apprenant(s) inscrit(s)
+          </div>
+        </div>
+        
+        <div class="card-actions">
+          <button class="btn-edit" (click)="editFormation(formation)">✏️ Modifier</button>
+          <button class="btn-danger" 
+                  (click)="deleteFormation(formation.id!, formation)"
+                  [disabled]="getInscriptionsCount(formation.id!) > 0">
+            🗑️ Supprimer
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Apprenants Inscrits -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Apprenants Inscrits ({{ inscriptions.length }})</h2>
+      
+      <!-- Filtres -->
+      <div class="filters">
+        <select [(ngModel)]="filterStatut" (change)="resetFilters()">
+          <option value="tous">Tous les statuts</option>
+          <option value="en attente">En attente</option>
+          <option value="confirmé">Confirmé</option>
+          <option value="terminé">Terminé</option>
+          <option value="annulé">Annulé</option>
+        </select>
+        
+        <input type="text" [(ngModel)]="searchTerm" placeholder="Rechercher...">
+        
+        <button class="btn-secondary" (click)="resetFilters()">🔍 Réinitialiser</button>
+      </div>
+    </div>
+
+    <div *ngIf="inscriptions.length === 0" class="empty-state">
+      <p>Aucun apprenant inscrit pour le moment</p>
+    </div>
+
+    <div class="inscriptions-table" *ngIf="inscriptions.length > 0">
+      <div class="table-header">
+        <div>Formation</div>
+        <div>Apprenant</div>
+        <div>Email</div>
+        <div>Date</div>
+        <div>Statut</div>
+        <div>Actions</div>
+      </div>
+
+      <div *ngFor="let inscription of filteredInscriptions" class="table-row">
+        <div class="formation-title">{{ inscription.formation_titre }}</div>
+        <div class="apprenant-name">{{ inscription.apprenant_nom }}</div>
+        <div class="apprenant-email">
+          <a href="mailto:{{ inscription.email }}" (click)="contactApprenant(inscription.email!)">
+            {{ inscription.email }}
+          </a>
+        </div>
+        <div class="inscription-date">{{ formatDate(inscription.date_inscription!) }}</div>
+        
+        <div class="statut-cell">
+          <span class="statut-badge" [class]="inscription.statut">
+            {{ getStatutDisplay(inscription.statut || '') }}
+          </span>
+        </div>
+
+        <div class="actions-cell">
+          <div class="action-buttons" *ngIf="inscription.statut === 'en attente'">
+            <button class="btn-success" 
+                    (click)="updateInscriptionStatut(inscription.id!, 'confirmé', inscription)">
+              ✅ Confirmer
+            </button>
+            <button class="btn-danger" 
+                    (click)="updateInscriptionStatut(inscription.id!, 'annulé', inscription)">
+              ❌ Refuser
+            </button>
+          </div>
+          <span *ngIf="inscription.statut !== 'en attente'" class="statut-text">
+              {{ getStatutDisplay(inscription.statut || '') }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

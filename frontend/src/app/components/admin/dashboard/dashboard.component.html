@@ -1,0 +1,134 @@
+<div class="dashboard-container">
+  <!-- En-tête -->
+  <div class="dashboard-header">
+    <h1>Tableau de Bord</h1>
+    <p>Vue d'ensemble de votre plateforme de formation</p>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loading-container">
+    <div class="loading-spinner"></div>
+    <p>Chargement des données...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error && !loading" class="error-container">
+    <div class="error-message">
+      <span class="error-icon">⚠️</span>
+      <p>{{ error }}</p>
+      <button class="retry-btn" (click)="loadDashboardStats()">Réessayer</button>
+    </div>
+  </div>
+
+  <!-- Statistiques Principales -->
+  <div *ngIf="stats && !loading" class="stats-grid">
+    <!-- Utilisateurs -->
+    <div class="stat-card">
+      <div class="stat-icon bg-blue-100">
+        <span class="text-blue-600">👥</span>
+      </div>
+      <div class="stat-content">
+        <h3>Total Utilisateurs</h3>
+        <p class="stat-number">{{ stats.total_users }}</p>
+        <div class="stat-details">
+          <span class="stat-badge bg-green-100 text-green-800">
+            {{ stats.formateurs_actifs }} Formateurs
+          </span>
+          <span class="stat-badge bg-blue-100 text-blue-800">
+            {{ stats.apprenants_actifs }} Apprenants
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Formations -->
+    <div class="stat-card">
+      <div class="stat-icon bg-green-100">
+        <span class="text-green-600">📚</span>
+      </div>
+      <div class="stat-content">
+        <h3>Total Formations</h3>
+        <p class="stat-number">{{ stats.total_formations }}</p>
+        <div class="stat-details">
+          <span *ngFor="let niveau of niveaux" 
+                class="stat-badge" 
+                [ngClass]="getNiveauColor(niveau)">
+            {{ getNiveauCount(niveau) }} {{ niveau }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Inscriptions -->
+    <div class="stat-card">
+      <div class="stat-icon bg-purple-100">
+        <span class="text-purple-600">📝</span>
+      </div>
+      <div class="stat-content">
+        <h3>Total Inscriptions</h3>
+        <p class="stat-number">{{ stats.total_inscriptions }}</p>
+        <div class="stat-details">
+          <span class="stat-badge bg-yellow-100 text-yellow-800">
+            {{ stats.inscriptions_en_attente }} En attente
+          </span>
+          <span class="stat-badge bg-green-100 text-green-800">
+            {{ stats.inscriptions_confirmees }} Confirmées
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Revenu -->
+    <div class="stat-card">
+      <div class="stat-icon bg-orange-100">
+        <span class="text-orange-600">💰</span>
+      </div>
+      <div class="stat-content">
+        <h3>Revenu Total</h3>
+        <p class="stat-number">{{ stats.revenu_total | currency:'EUR':'symbol':'1.2-2' }}</p>
+        <div class="stat-details">
+          <span class="stat-badge bg-gray-100 text-gray-800">
+            {{ stats.inscriptions_terminees }} Terminées
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Graphiques et Détails -->
+  <div *ngIf="stats && !loading" class="charts-grid">
+    <!-- Répartition par rôle -->
+    <div class="chart-card">
+      <h3>Répartition des Utilisateurs</h3>
+      <div class="chart-container">
+        <div *ngFor="let userRole of stats.users_par_role" class="role-item">
+          <div class="role-info">
+            <span class="role-name">{{ userRole.role }}</span>
+            <span class="role-count">{{ userRole.count }}</span>
+          </div>
+          <div class="role-bar">
+            <div class="role-bar-fill" 
+                 [style.width]="(userRole.count / stats.total_users * 100) + '%'"
+                 [ngClass]="'role-bar-' + getRoleColor(userRole.role)">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Formations -->
+    <div class="chart-card">
+      <h3>Top Formations</h3>
+      <div class="top-formations">
+        <div *ngFor="let formation of stats.top_formations; let i = index" class="formation-item">
+          <div class="formation-rank">{{ i + 1 }}</div>
+          <div class="formation-info">
+            <h4>{{ formation.titre }}</h4>
+            <p class="formation-meta">{{ formation.inscriptions }} inscriptions</p>
+          </div>
+          <div class="formation-price">{{ formation.prix | currency:'EUR':'symbol' }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

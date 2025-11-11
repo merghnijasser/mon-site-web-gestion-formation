@@ -1,0 +1,252 @@
+<div class="apprenant-container">
+  <!-- Header -->
+  <div class="header">
+    <h1 class="title">👨‍🎓 Espace Apprenant</h1>
+    <p class="subtitle">Développez vos compétences avec nos formations</p>
+  </div>
+
+  <!-- Messages avec vérifications -->
+  <div class="alert alert-success" *ngIf="successMessage">
+    ✅ {{ successMessage }}
+  </div>
+  
+  <div class="alert alert-error" *ngIf="error">
+    ❌ {{ error }}
+  </div>
+
+  <!-- Navigation par onglets -->
+  <div class="tabs-navigation">
+    <button 
+      class="tab-button" 
+      [class.active]="activeTab === 'formations'"
+      (click)="setActiveTab('formations')">
+      📚 Formations Disponibles
+    </button>
+    <button 
+      class="tab-button" 
+      [class.active]="activeTab === 'mes-inscriptions'"
+      (click)="setActiveTab('mes-inscriptions')">
+      📋 Mes Inscriptions ({{ mesInscriptions.length || 0 }})
+    </button>
+  </div>
+
+  <!-- CONTENU FORMATIONS DISPONIBLES -->
+  <div *ngIf="activeTab === 'formations'" class="tab-content">
+    <!-- Loading State -->
+    <div *ngIf="loading" class="loading-container">
+      <div class="spinner"></div>
+      <p>Chargement des formations...</p>
+    </div>
+
+    <!-- Error State -->
+    <div *ngIf="error && !loading" class="error-container">
+      <div class="error-icon">⚠️</div>
+      <p>{{ error }}</p>
+      <button class="retry-btn" (click)="retryLoad()">Réessayer</button>
+    </div>
+
+    <!-- Formations Grid -->
+    <div *ngIf="!loading && !error" class="formations-grid">
+      <div *ngFor="let formation of formations; trackBy: trackFormationById" 
+           class="formation-card"
+           [class.featured]="formation.niveau === 'avancé'">
+        
+        <!-- Card Header -->
+        <div class="card-header">
+          <div class="niveau-badge" [style.background]="getNiveauColor(formation.niveau)">
+            {{ getNiveauIcon(formation.niveau) }} {{ formation.niveau || 'N/A' }}
+          </div>
+          <div class="price-tag">
+            {{ formation.prix || 0 }}€
+          </div>
+        </div>
+
+        <!-- Card Body -->
+        <div class="card-body">
+          <h3 class="formation-title">{{ formation.titre || 'Titre non disponible' }}</h3>
+          <p class="formation-description">{{ formation.description || 'Description non disponible' }}</p>
+          
+          <div class="formation-meta">
+            <div class="meta-item">
+              <span class="icon">⏱️</span>
+              <span>{{ getDureeText(formation.duree) }}</span>
+            </div>
+            <div class="meta-item">
+              <span class="icon">👨‍🏫</span>
+              <span>{{ formation.formateur_nom || 'Formateur' }}</span>
+            </div>
+            <div class="meta-item">
+              <span class="icon">📅</span>
+              <span>{{ (formation.date_creation | date:'dd/MM/yyyy') || 'Date inconnue' }}</span>
+            </div>
+          </div>
+
+          <!-- Statut d'inscription -->
+          <div *ngIf="estInscrit(formation.id)" class="inscription-status">
+            <span class="statut-badge" [style.background]="getStatutColor(getStatutInscription(formation.id))">
+              {{ getStatutIcon(getStatutInscription(formation.id)) }}
+              {{ getStatutText(getStatutInscription(formation.id)) }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Card Footer -->
+        <div class="card-footer">
+          <button 
+            *ngIf="!estInscrit(formation.id)"
+            class="inscription-btn" 
+            (click)="sInscrire(formation)"
+            [style.background]="getNiveauColor(formation.niveau)">
+            📝 S'inscrire
+          </button>
+          
+          <button 
+            *ngIf="estInscrit(formation.id) && getStatutInscription(formation.id) === 'en attente'"
+            class="btn-warning"
+            disabled>
+            ⏳ En attente de confirmation
+          </button>
+
+          <button 
+            *ngIf="estInscrit(formation.id) && getStatutInscription(formation.id) === 'confirmé'"
+            class="btn-success"
+            disabled>
+            ✅ Inscription confirmée
+          </button>
+
+          <button class="details-btn">
+            👀 Voir les détails
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!loading && !error && (!formations || formations.length === 0)" class="empty-state">
+      <div class="empty-icon">📭</div>
+      <h3>Aucune formation disponible</h3>
+      <p>Revenez plus tard pour découvrir nos nouvelles formations</p>
+    </div>
+  </div>
+
+  <!-- CONTENU MES INSCRIPTIONS -->
+  <div *ngIf="activeTab === 'mes-inscriptions'" class="tab-content">
+    <div class="inscriptions-header">
+      <h2>📋 Mes Inscriptions</h2>
+      <p>Suivez l'état de vos demandes d'inscription</p>
+    </div>
+
+    <!-- Loading State pour inscriptions -->
+    <div *ngIf="inscriptionsLoading" class="loading-container">
+      <div class="spinner"></div>
+      <p>Chargement de vos inscriptions...</p>
+    </div>
+
+    <!-- Error State pour inscriptions -->
+    <div *ngIf="inscriptionsError && !inscriptionsLoading" class="error-container">
+      <div class="error-icon">⚠️</div>
+      <p>{{ inscriptionsError }}</p>
+      <button class="retry-btn" (click)="retryLoad()">Réessayer</button>
+    </div>
+
+    <div *ngIf="!inscriptionsLoading && !inscriptionsError && (!mesInscriptions || mesInscriptions.length === 0)" class="empty-state">
+      <div class="empty-icon">📋</div>
+      <h3>Aucune inscription</h3>
+      <p>Vous n'êtes inscrit à aucune formation pour le moment</p>
+      <button class="btn-primary" (click)="setActiveTab('formations')">
+        📚 Parcourir les formations
+      </button>
+    </div>
+
+    <div *ngIf="!inscriptionsLoading && !inscriptionsError && mesInscriptions && mesInscriptions.length > 0" class="inscriptions-grid">
+      
+      <!-- Statistiques rapides -->
+      <div class="stats-overview">
+        <div class="stat-item">
+          <span class="stat-number">{{ mesInscriptions.length }}</span>
+          <span class="stat-label">Total</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-number">{{ getNbInscriptionsEnAttente() }}</span>
+          <span class="stat-label">En attente</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-number">{{ getNbInscriptionsConfirmees() }}</span>
+          <span class="stat-label">Confirmées</span>
+        </div>
+      </div>
+
+      <!-- Liste des inscriptions -->
+      <div *ngFor="let inscription of mesInscriptions; trackBy: trackInscriptionById" class="inscription-card">
+        <div class="inscription-header">
+          <div class="formation-info">
+            <h3>{{ inscription.formation_titre || 'Formation sans titre' }}</h3>
+            <div class="formation-meta-small">
+              <span class="niveau-badge-small" [style.background]="getNiveauColor(inscription.niveau)">
+                {{ inscription.niveau || 'N/A' }}
+              </span>
+              <span class="duration">{{ getDureeText(inscription.duree) }}</span>
+              <span class="price">{{ inscription.prix || 0 }}€</span>
+            </div>
+          </div>
+          <span class="statut-badge-large" [style.background]="getStatutColor(inscription.statut)">
+            {{ getStatutIcon(inscription.statut) }} 
+            <strong>{{ getStatutText(inscription.statut) }}</strong>
+          </span>
+        </div>
+
+        <div class="inscription-body">
+          <p class="formation-description">{{ inscription.description || 'Description non disponible' }}</p>
+          
+          <div class="inscription-details">
+            <div class="detail-row">
+              <div class="detail-item">
+                <span class="detail-icon">👨‍🏫</span>
+                <div class="detail-content">
+                  <strong>Formateur:</strong>
+                  <span>{{ inscription.formateur_nom || 'Non spécifié' }}</span>
+                </div>
+              </div>
+              
+              <div class="detail-item">
+                <span class="detail-icon">📅</span>
+                <div class="detail-content">
+                  <strong>Date d'inscription:</strong>
+                  <span>{{ (inscription.date_inscription | date:'dd/MM/yyyy') || 'Date inconnue' }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="inscription-actions">
+          <!-- Actions selon le statut -->
+          <div class="action-group">
+            <button 
+              *ngIf="inscription.statut === 'en attente'"
+              class="btn-danger" 
+              (click)="annulerInscription(inscription)">
+              ❌ Annuler l'inscription
+            </button>
+
+            <button 
+              *ngIf="inscription.statut === 'confirmé'"
+              class="btn-success"
+              disabled>
+              ✅ Formation confirmée
+            </button>
+          </div>
+
+          <div class="contact-group">
+            <button 
+              *ngIf="inscription.formateur_email"
+              class="btn-contact"
+              (click)="contacterFormateur(inscription.formateur_email)">
+              📧 Contacter le formateur
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,220 @@
+<div class="statistics-container">
+  <!-- En-tête -->
+  <div class="stats-header">
+    <h1>Statistiques et Rapports</h1>
+    <p>Analyse détaillée des performances de votre plateforme</p>
+  </div>
+
+  <!-- Navigation par onglets -->
+  <div class="tabs-navigation">
+    <button 
+      class="tab-btn" 
+      [class.active]="activeTab === 'general'"
+      (click)="setActiveTab('general')">
+      📊 Général
+    </button>
+    <button 
+      class="tab-btn" 
+      [class.active]="activeTab === 'formations'"
+      (click)="setActiveTab('formations')">
+      📚 Formations
+    </button>
+    <button 
+      class="tab-btn" 
+      [class.active]="activeTab === 'users'"
+      (click)="setActiveTab('users')">
+      👥 Utilisateurs
+    </button>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loading-container">
+    <div class="loading-spinner"></div>
+    <p>Chargement des statistiques...</p>
+  </div>
+
+  <!-- Contenu des onglets -->
+  <div *ngIf="!loading" class="tab-content">
+    
+    <!-- Onglet Général -->
+    <div *ngIf="activeTab === 'general' && dashboardStats" class="general-stats">
+      
+      <!-- Indicateurs Clés -->
+      <div class="key-metrics-grid">
+        <div class="metric-card">
+          <div class="metric-icon bg-blue-100">
+            <span class="text-blue-600">👥</span>
+          </div>
+          <div class="metric-content">
+            <h3>Utilisateurs Totaux</h3>
+            <p class="metric-value">{{ dashboardStats.total_users }}</p>
+            <div class="metric-details">
+              <span class="metric-badge bg-green-100 text-green-800">
+                {{ dashboardStats.apprenants_actifs }} apprenants
+              </span>
+              <span class="metric-badge bg-blue-100 text-blue-800">
+                {{ dashboardStats.formateurs_actifs }} formateurs
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-icon bg-green-100">
+            <span class="text-green-600">📚</span>
+          </div>
+          <div class="metric-content">
+            <h3>Formations Actives</h3>
+            <p class="metric-value">{{ dashboardStats.total_formations }}</p>
+            <div class="metric-details">
+              <span *ngFor="let niveau of niveaux" 
+                    class="metric-badge bg-gray-100 text-gray-800">
+                {{ getNiveauCount(niveau) }} {{ niveau }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-icon bg-purple-100">
+            <span class="text-purple-600">📝</span>
+          </div>
+          <div class="metric-content">
+            <h3>Inscriptions</h3>
+            <p class="metric-value">{{ dashboardStats.total_inscriptions }}</p>
+            <div class="metric-details">
+              <span class="metric-badge bg-green-100 text-green-800">
+                {{ dashboardStats.inscriptions_confirmees }} confirmées
+              </span>
+              <span class="metric-badge bg-yellow-100 text-yellow-800">
+                {{ dashboardStats.inscriptions_en_attente }} en attente
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-icon bg-orange-100">
+            <span class="text-orange-600">💰</span>
+          </div>
+          <div class="metric-content">
+            <h3>Revenu Total</h3>
+            <p class="metric-value">{{ dashboardStats.revenu_total | currency:'EUR':'symbol':'1.2-2' }}</p>
+            <div class="metric-details">
+              <span class="metric-badge bg-gray-100 text-gray-800">
+                Performance globale
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Graphiques et Répartitions -->
+      <div class="charts-section">
+        
+        <!-- Répartition par rôle -->
+        <div class="chart-card">
+          <h3>Répartition des Utilisateurs par Rôle</h3>
+          <div class="distribution-chart">
+            <div *ngFor="let role of dashboardStats.users_par_role" class="distribution-item">
+              <div class="distribution-header">
+                <span class="distribution-label">{{ role.role }}</span>
+                <span class="distribution-value">{{ role.count }} ({{ calculatePercentage(role.count, dashboardStats.total_users) }}%)</span>
+              </div>
+              <div class="distribution-bar">
+                <div class="distribution-fill" 
+                     [style.width]="calculatePercentage(role.count, dashboardStats.total_users) + '%'"
+                     [ngClass]="getProgressBarClass(calculatePercentage(role.count, dashboardStats.total_users))">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inscriptions par mois -->
+        <div class="chart-card">
+          <h3>Inscriptions par Mois</h3>
+          <div class="monthly-chart">
+            <div *ngFor="let month of dashboardStats.inscriptions_par_mois" class="month-item">
+              <div class="month-label">{{ month.mois }}</div>
+              <div class="month-bar-container">
+                <div class="month-bar" [style.height]="(month.count / getMaxInscriptions() * 100) + '%'">
+                  <span class="month-count">{{ month.count }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Onglet Formations -->
+    <div *ngIf="activeTab === 'formations' && dashboardStats" class="formations-stats">
+      <div class="section-header">
+        <h2>Statistiques des Formations</h2>
+        <p>Performance et analyse de vos formations</p>
+      </div>
+      
+      <!-- Top Formations -->
+      <div class="top-formations-section">
+        <h3>Top Formations Populaires</h3>
+        <div class="top-formations-list">
+          <div *ngFor="let formation of dashboardStats.top_formations; let i = index" class="top-formation-item">
+            <div class="formation-rank">{{ i + 1 }}</div>
+            <div class="formation-info">
+              <h4>{{ formation.titre }}</h4>
+              <p class="formation-description">{{ formation.description }}</p>
+              <div class="formation-meta">
+                <span class="formation-level">{{ formation.niveau }}</span>
+                <span class="formation-price">{{ formation.prix | currency:'EUR':'symbol' }}</span>
+              </div>
+            </div>
+            <div class="formation-stats">
+              <div class="stat">
+                <span class="stat-value">{{ formation.inscriptions }}</span>
+                <span class="stat-label">Inscriptions</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Onglet Utilisateurs -->
+    <div *ngIf="activeTab === 'users'" class="users-stats">
+      <div class="section-header">
+        <h2>Statistiques des Utilisateurs</h2>
+        <p>Analyse du comportement et de l'engagement</p>
+      </div>
+      
+      <div class="users-insights">
+        <div class="insight-card">
+          <h3>Engagement des Utilisateurs</h3>
+          <div class="insight-content">
+            <div class="insight-item">
+              <span class="insight-label">Taux d'activation</span>
+              <div class="insight-progress">
+                <div class="progress-bar">
+                  <div class="progress-fill progress-high" style="width: 85%"></div>
+                </div>
+                <span class="insight-percentage">85%</span>
+              </div>
+            </div>
+            <div class="insight-item">
+              <span class="insight-label">Formations par utilisateur</span>
+              <div class="insight-progress">
+                <div class="progress-bar">
+                  <div class="progress-fill progress-medium" style="width: 60%"></div>
+                </div>
+                <span class="insight-percentage">2.3 en moyenne</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

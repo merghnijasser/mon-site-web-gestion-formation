@@ -1,0 +1,157 @@
+<div class="formations-container">
+  <!-- En-tête -->
+  <div class="formations-header">
+    <div class="header-left">
+      <h1>Gestion des Formations</h1>
+      <p>Créez et gérez votre catalogue de formations</p>
+    </div>
+    <div class="header-right">
+      <button class="btn-primary" (click)="toggleAddForm()">
+        <span>+</span>
+        {{ editingFormation ? 'Modifier Formation' : 'Nouvelle Formation' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Message d'erreur général -->
+  <div *ngIf="errorMessage" class="error-container">
+    <div class="error-message">
+      <span class="error-icon">⚠️</span>
+      <div class="error-content">
+        <strong>Erreur</strong>
+        <p>{{ errorMessage }}</p>
+      </div>
+      <button class="retry-btn" (click)="loadFormations()">Réessayer</button>
+    </div>
+  </div>
+
+  <!-- Formulaire d'ajout/édition -->
+  <div *ngIf="showAddForm" class="add-form-container">
+    <div class="form-card">
+      <h3>{{ editingFormation ? 'Modifier la Formation' : 'Nouvelle Formation' }}</h3>
+      <form (ngSubmit)="onSubmit()" class="formation-form">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="titre">Titre de la formation *</label>
+            <input type="text" id="titre" [(ngModel)]="newFormation.titre" name="titre" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="duree">Durée (heures) *</label>
+            <input type="number" id="duree" [(ngModel)]="newFormation.duree" name="duree" min="1" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="niveau">Niveau *</label>
+            <select id="niveau" [(ngModel)]="newFormation.niveau" name="niveau" required>
+              <option value="débutant">Débutant</option>
+              <option value="intermédiaire">Intermédiaire</option>
+              <option value="avancé">Avancé</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label for="prix">Prix (€) *</label>
+            <input type="number" id="prix" [(ngModel)]="newFormation.prix" name="prix" min="0" step="0.01" required>
+          </div>
+        </div>
+        
+        <div class="form-group full-width">
+          <label for="description">Description *</label>
+          <textarea id="description" [(ngModel)]="newFormation.description" name="description" rows="4" required></textarea>
+        </div>
+        
+        <div class="form-actions">
+          <button type="button" class="btn-secondary" (click)="toggleAddForm()">Annuler</button>
+          <button type="submit" class="btn-primary">
+            {{ editingFormation ? 'Modifier' : 'Créer la Formation' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Filtres -->
+  <div class="filters-container">
+    <div class="search-box">
+      <input type="text" 
+             [(ngModel)]="searchTerm" 
+             (input)="applyFilters()"
+             placeholder="Rechercher une formation...">
+      <span class="search-icon">🔍</span>
+    </div>
+    
+    <div class="filter-group">
+      <select [(ngModel)]="niveauFilter" (change)="applyFilters()" class="filter-select">
+        <option value="">Tous les niveaux</option>
+        <option value="débutant">Débutant</option>
+        <option value="intermédiaire">Intermédiaire</option>
+        <option value="avancé">Avancé</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Grid des formations -->
+  <div class="formations-grid-container">
+    <div *ngIf="loading" class="loading-container">
+      <div class="loading-spinner"></div>
+      <p>Chargement des formations...</p>
+    </div>
+
+    <!-- État erreur -->
+    <div *ngIf="!loading && errorMessage && formations.length === 0" class="empty-state error-state">
+      <span class="empty-icon">❌</span>
+      <h3>Erreur de chargement</h3>
+      <p>{{ errorMessage }}</p>
+      <button class="btn-primary" (click)="loadFormations()">Réessayer le chargement</button>
+    </div>
+
+    <!-- État vide (sans erreur) -->
+    <div *ngIf="!loading && !errorMessage && filteredFormations.length === 0" class="empty-state">
+      <span class="empty-icon">📚</span>
+      <h3>Aucune formation trouvée</h3>
+      <p>Ajustez vos filtres ou créez une nouvelle formation</p>
+    </div>
+
+    <!-- Grid des formations -->
+    <div *ngIf="!loading && !errorMessage && filteredFormations.length > 0" class="formations-grid">
+      <div *ngFor="let formation of filteredFormations" class="formation-card">
+        <div class="formation-header">
+          <h3 class="formation-title">{{ formation.titre }}</h3>
+          <span class="formation-price">{{ formation.prix | currency:'EUR':'symbol' }}</span>
+        </div>
+        
+        <p class="formation-description">{{ formation.description }}</p>
+        
+        <div class="formation-meta">
+          <div class="meta-item">
+            <span class="meta-icon">⏱️</span>
+            <span>{{ formation.duree }}h</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-icon">👤</span>
+            <span>{{ formation.formateur_nom || 'Formateur' }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-icon">📝</span>
+            <span>{{ formation.total_inscriptions || 0 }} inscriptions</span>
+          </div>
+        </div>
+        
+        <div class="formation-footer">
+          <span class="badge" [ngClass]="getNiveauBadgeClass(formation.niveau)">
+            {{ formation.niveau }}
+          </span>
+          <div class="formation-actions">
+            <button class="btn-icon" title="Modifier" (click)="startEdit(formation)">
+              <span>✏️</span>
+            </button>
+            <button class="btn-icon btn-danger" title="Supprimer" (click)="deleteFormation(formation.id!)">
+              <span>🗑️</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

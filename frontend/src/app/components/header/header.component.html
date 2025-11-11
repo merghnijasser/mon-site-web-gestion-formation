@@ -1,0 +1,40 @@
+<header class="main-header">
+  <div class="header-container">
+    <!-- Logo et Titre -->
+    <div class="header-brand" (click)="goToDashboard()">
+      <div class="logo">🎓</div>
+      <div class="brand-text">
+        <h1>Formation Pro</h1>
+        <span class="tagline">Plateforme d'apprentissage</span>
+      </div>
+    </div>
+
+    <!-- Informations utilisateur -->
+    <div class="user-section" *ngIf="user; else loginButton">
+      <div class="user-info">
+        <div class="user-avatar">
+          {{ getRoleIcon(user.role) }}
+        </div>
+        <div class="user-details">
+          <span class="user-name">{{ user.nom }}</span>
+          <span class="user-role">{{ getRoleDisplay(user.role) }}</span>
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <button class="logout-btn" (click)="logout()" title="Déconnexion">
+          <span class="logout-icon">🚪</span>
+          <span class="logout-text">Déconnexion</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bouton de connexion (si non connecté) -->
+    <ng-template #loginButton>
+      <div class="auth-buttons">
+        <a routerLink="/login" class="login-btn">Se connecter</a>
+        <a routerLink="/register" class="register-btn">S'inscrire</a>
+      </div>
+    </ng-template>
+  </div>
+</header>
